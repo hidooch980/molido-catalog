@@ -32,8 +32,8 @@ jobs:
         run: node --test scripts/rules.test.mjs
       - name: Collect contributions (relay + labelled issues)
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          CATALOG_RELAY_URL: \${{ vars.CATALOG_RELAY_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CATALOG_RELAY_URL: ${{ vars.CATALOG_RELAY_URL }}
         run: node scripts/collect.mjs
       - name: Build shards
         run: node scripts/build.mjs
@@ -56,5 +56,5 @@ jobs:
           git checkout -q -b gh-pages
           git add -A
           git commit -q -m "catalog build v$(node -e "console.log(require('./index.json').version)")"
-          git remote add origin "https://x-access-token:\${{ secrets.GITHUB_TOKEN }}@github.com/\${{ github.repository }}.git"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push -f -q origin gh-pages

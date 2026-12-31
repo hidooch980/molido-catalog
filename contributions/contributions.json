@@ -15,6 +15,22 @@
    "iranCode": null,
    "imageUrl": null,
    "source": "manual"
+  },
+  {
+   "id": "relay:6260623340073:test-shop-0002:c368532809bcd5d8",
+   "storeId": "test-shop-0002",
+   "via": "relay",
+   "receivedAt": "2026-12-31T15:38:34.021Z",
+   "gtin": "6260623340073",
+   "nameFa": "کالای تست عکس",
+   "originalName": null,
+   "brand": null,
+   "unit": null,
+   "category": null,
+   "country": "ایران",
+   "iranCode": null,
+   "imageUrl": null,
+   "source": "manual"
   }
  ],
  "rejected": []

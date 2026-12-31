@@ -1,0 +1,60 @@
+name: Build and publish catalog
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**']
+  issues:
+    types: [labeled, edited, closed]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: catalog-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (trust and merge rules)
+        run: node --test scripts/rules.test.mjs
+      - name: Collect contributions (relay + labelled issues)
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          CATALOG_RELAY_URL: \${{ vars.CATALOG_RELAY_URL }}
+        run: node scripts/collect.mjs
+      - name: Build shards
+        run: node scripts/build.mjs
+      - name: Save collected contributions
+        run: |
+          git config user.name "molido-catalog-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add contributions
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: collect shop contributions"
+            git push origin HEAD:main
+          fi
+      - name: Publish to gh-pages
+        run: |
+          cd docs
+          touch .nojekyll
+          git init -q
+          git config user.name "molido-catalog-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b gh-pages
+          git add -A
+          git commit -q -m "catalog build v$(node -e "console.log(require('./index.json').version)")"
+          git remote add origin "https://x-access-token:\${{ secrets.GITHUB_TOKEN }}@github.com/\${{ github.repository }}.git"
+          git push -f -q origin gh-pages

@@ -64,3 +64,10 @@ jobs:
           git commit -q -m "catalog build v$(node -e "console.log(require('./index.json').version)")"
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push -f -q origin gh-pages
+      - name: Purge jsDelivr branch cache (best effort)
+        continue-on-error: true
+        run: |
+          cd docs
+          for f in $(find . -type f -name '*.json' | sed 's|^\./||'); do
+            curl -s -o /dev/null --max-time 20 "https://purge.jsdelivr.net/gh/${{ github.repository }}@gh-pages/$f" || true
+          done

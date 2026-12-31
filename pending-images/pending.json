@@ -1,0 +1,12 @@
+[
+ {
+  "id": "relay:6260623340073:test-shop-0002:c368532809bcd5d8",
+  "gtin": "6260623340073",
+  "storeId": "test-shop-0002",
+  "file": "6260623340073-b627cb14.webp",
+  "bytes": 5410,
+  "status": "rejected",
+  "productHasImage": true,
+  "note": "test photo contribution (verification only)"
+ }
+]

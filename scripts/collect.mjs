@@ -25,7 +25,14 @@ const pendingImages = [];
 
 function ingest(entry) {
   const id = String(entry.id ?? '').slice(0, 120);
-  if (!id || known.has(id)) return;
+  if (id && known.has(id)) {
+    // already collected earlier: still keep its photo if it was not saved as pending yet
+    if (typeof entry.imageWebpBase64 === 'string' && db.items.some((i) => i.id === id)) {
+      pendingImages.push({ id, gtin: db.items.find((i) => i.id === id).gtin, storeId: String(entry.storeId ?? 'anon').slice(0, 80), data: entry.imageWebpBase64 });
+    }
+    return;
+  }
+  if (!id) return;
   known.add(id);
   const n = normalizeContribution(entry);
   if (!n.ok) {

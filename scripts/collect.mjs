@@ -18,8 +18,10 @@ const TOKEN = process.env.GITHUB_TOKEN || '';
 const db = existsSync(FILE) ? JSON.parse(await readFile(FILE, 'utf8')) : { items: [], rejected: [] };
 db.items ??= [];
 db.rejected ??= [];
-const known = new Set([...db.items, ...db.rejected].map((i) => i.id));
+const ignored = new Set((existsSync(path.join(ROOT, 'contributions/ignored.json')) ? JSON.parse(await readFile(path.join(ROOT, 'contributions/ignored.json'), 'utf8')).ids : []) ?? []);
+const known = new Set([...db.items, ...db.rejected].map((i) => i.id).concat([...ignored]));
 let added = 0, rejected = 0;
+const pendingImages = [];
 
 function ingest(entry) {
   const id = String(entry.id ?? '').slice(0, 120);
@@ -31,7 +33,9 @@ function ingest(entry) {
     rejected++;
     return;
   }
-  db.items.push({ id, storeId: String(entry.storeId ?? 'anon').slice(0, 80), via: entry.via ?? 'unknown', receivedAt: entry.receivedAt ?? null, ...n.item });
+  const { imageWebpBase64, ...clean } = n.item;
+  db.items.push({ id, storeId: String(entry.storeId ?? 'anon').slice(0, 80), via: entry.via ?? 'unknown', receivedAt: entry.receivedAt ?? null, ...clean });
+  if (typeof entry.imageWebpBase64 === 'string') pendingImages.push({ id, gtin: clean.gtin, storeId: String(entry.storeId ?? 'anon').slice(0, 80), data: entry.imageWebpBase64 });
   added++;
 }
 
@@ -77,7 +81,29 @@ try {
   console.warn('issue fetch failed:', e instanceof Error ? e.message : e);
 }
 
+// Shop photos are stored as pending and are NOT published until the owner approves them
+// (move the entry into images/index.json with status "approved").
+let pendingAdded = 0;
+if (pendingImages.length) {
+  const dir = path.join(ROOT, 'pending-images');
+  await mkdir(dir, { recursive: true });
+  const listPath = path.join(dir, 'pending.json');
+  const list = existsSync(listPath) ? JSON.parse(await readFile(listPath, 'utf8')) : [];
+  const knownPending = new Set(list.map((p) => p.id));
+  const approved = existsSync(path.join(ROOT, 'images/index.json')) ? JSON.parse(await readFile(path.join(ROOT, 'images/index.json'), 'utf8')) : {};
+  for (const p of pendingImages) {
+    if (knownPending.has(p.id)) continue;
+    const bytes = Buffer.from(p.data, 'base64');
+    if (bytes.length < 12 || bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP' || bytes.length > 60_000) continue;
+    const file = p.gtin + '-' + sha256Hex(p.id).slice(0, 8) + '.webp';
+    await writeFile(path.join(dir, file), bytes);
+    list.push({ id: p.id, gtin: p.gtin, storeId: p.storeId, file, bytes: bytes.length, status: 'pending', productHasImage: Boolean(approved[p.gtin]) });
+    pendingAdded++;
+  }
+  await writeFile(listPath, JSON.stringify(list, null, 1) + '\n');
+}
+
 db.items.sort((a, b) => a.id.localeCompare(b.id));
 await mkdir(path.dirname(FILE), { recursive: true });
 await writeFile(FILE, JSON.stringify(db, null, 1) + '\n');
-console.log(JSON.stringify({ added, rejected, total: db.items.length }));
+console.log(JSON.stringify({ added, rejected, pendingImages: pendingAdded, total: db.items.length }));

@@ -35,6 +35,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CATALOG_RELAY_URL: ${{ vars.CATALOG_RELAY_URL }}
         run: node scripts/collect.mjs
+      - name: Use published manifest as version baseline
+        run: |
+          mkdir -p docs
+          if git fetch -q origin gh-pages 2>/dev/null; then
+            git show origin/gh-pages:index.json > docs/index.json || rm -f docs/index.json
+          fi
       - name: Build shards
         run: node scripts/build.mjs
       - name: Save collected contributions

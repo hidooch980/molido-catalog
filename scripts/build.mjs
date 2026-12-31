@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the static sharded catalog (docs/) from source data + contributions.
 // Deterministic: same inputs => same output (version only bumps when content changes).
-import { readFile, writeFile, readdir, mkdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, rm, cp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -134,7 +134,8 @@ if (existsSync(inboxDir)) {
     for (const it of list) inboxItems.push({ ...it, id: it.id ?? 'inbox:' + f + ':' + sha256Hex(JSON.stringify(it)).slice(0, 12) });
   }
 }
-const all = [...(contrib.items ?? []), ...inboxItems];
+const ignoredIds = new Set((await readJson(path.join(ROOT, 'contributions/ignored.json'), { ids: [] })).ids ?? []);
+const all = [...(contrib.items ?? []), ...inboxItems].filter((c) => !ignoredIds.has(String(c.id ?? '')));
 const seenIds = new Set();
 for (const c of all) {
   const id = String(c.id ?? sha256Hex(JSON.stringify(c)));
@@ -146,6 +147,19 @@ for (const c of all) {
   const r = processSubmission(state, n.item, { type: c.trusted === true ? 'admin' : 'store', id: voter });
   bump('contrib_' + r.action);
   stats.contributions++;
+}
+
+// 4b. Images: approved thumbnails from images/index.json (Open Facts CC BY-SA or approved shop photos)
+const imageIndex = await readJson(path.join(ROOT, 'images/index.json'), {});
+let imageCount = 0;
+for (const [gtin, img] of Object.entries(imageIndex)) {
+  const p = state.products.get(gtin);
+  if (!p || img.status !== 'approved') continue;
+  if (!existsSync(path.join(ROOT, 'images', shardKeyFor(gtin), gtin + '.webp'))) continue;
+  p.image = 'img/' + shardKeyFor(gtin) + '/' + gtin + '.webp';
+  p.imageSource = img.source ?? null;
+  p.imageLicense = img.license ?? null;
+  imageCount++;
 }
 
 // 5. Write shards
@@ -162,6 +176,7 @@ for (const p of [...state.products.values()].sort((a, b) => a.gtin.localeCompare
     category: p.category ?? null,
     country: p.country ?? null,
     iranCode: p.iranCode ?? null,
+    ...(p.image ? { image: p.image, imageSource: p.imageSource ?? null, imageLicense: p.imageLicense ?? null } : {}),
     source: p.source,
     verified: Boolean(p.verified),
     ...(p.locked ? { locked: true } : {}),
@@ -208,7 +223,7 @@ const index = {
 files.set('index.json', JSON.stringify(index, null, 1));
 
 if (checkOnly) {
-  console.log(JSON.stringify({ version, productCount, iranian, shards: shards.size, stats }, null, 1));
+  console.log(JSON.stringify({ version, productCount, iranian, images: imageCount, shards: shards.size, stats }, null, 1));
   process.exit(0);
 }
 
@@ -217,5 +232,17 @@ for (const f of existsSync(path.join(OUT, 'data')) ? await readdir(path.join(OUT
   if (!files.has('data/' + f)) await rm(path.join(OUT, 'data', f));
 }
 for (const [f, b] of files) await writeFile(path.join(OUT, f), b);
+// copy approved image thumbnails
+await rm(path.join(OUT, 'img'), { recursive: true, force: true });
+if (existsSync(path.join(ROOT, 'images'))) {
+  for (const [gtin, img] of Object.entries(imageIndex)) {
+    if (img.status !== 'approved' || !state.products.has(gtin)) continue;
+    const shard = shardKeyFor(gtin);
+    const src = path.join(ROOT, 'images', shard, gtin + '.webp');
+    if (!existsSync(src)) continue;
+    await mkdir(path.join(OUT, 'img', shard), { recursive: true });
+    await cp(src, path.join(OUT, 'img', shard, gtin + '.webp'));
+  }
+}
 await writeFile(path.join(OUT, '.nojekyll'), '');
 console.log(JSON.stringify({ version, productCount, iranian, shards: shards.size, pendingCandidates: pendingCandidates.length, stats }));

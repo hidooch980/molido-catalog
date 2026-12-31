@@ -1,4 +1,21 @@
 {
- "items": [],
+ "items": [
+  {
+   "id": "relay:4006381333931:test-shop-0001:e5c9f61142b94a04",
+   "storeId": "test-shop-0001",
+   "via": "relay",
+   "receivedAt": "2026-12-31T15:11:43.912Z",
+   "gtin": "4006381333931",
+   "nameFa": "مداد استدلر نوریس تست کاتالوگ",
+   "originalName": null,
+   "brand": "استدلر",
+   "unit": null,
+   "category": null,
+   "country": "آلمان",
+   "iranCode": null,
+   "imageUrl": null,
+   "source": "manual"
+  }
+ ],
  "rejected": []
 }

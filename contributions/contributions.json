@@ -63,6 +63,38 @@
    "iranCode": null,
    "imageUrl": null,
    "source": "manual"
+  },
+  {
+   "id": "relay:6267814500209:shop-e69814ec6726453e9858:b99693b5a4fd2626",
+   "storeId": "shop-e69814ec6726453e9858",
+   "via": "relay",
+   "receivedAt": "2027-01-01T18:05:24.650Z",
+   "gtin": "6267814500209",
+   "nameFa": "کنسرو مخلوط سبزیجات قوطی فلزی ۳۵۰ g نام تجارتی",
+   "originalName": null,
+   "brand": "کیاناز",
+   "unit": "عدد",
+   "category": "بخش مشترک و موقتی",
+   "country": "ایران",
+   "iranCode": null,
+   "imageUrl": null,
+   "source": "manual"
+  },
+  {
+   "id": "relay:6267814500209:shop-e69814ec6726453e9858:dfb5ac6b4e5f025e",
+   "storeId": "shop-e69814ec6726453e9858",
+   "via": "relay",
+   "receivedAt": "2027-01-01T18:05:22.793Z",
+   "gtin": "6267814500209",
+   "nameFa": "کنسرو مخلوط سبزیجات قوطی فلزی 350 g نام تجارتی کیاناز مرجع عرضه کننده پیشرو تجارت صمدی کیاناز",
+   "originalName": null,
+   "brand": "کیاناز",
+   "unit": "عدد",
+   "category": "کالاهای شناسایی‌شده",
+   "country": "ایران",
+   "iranCode": null,
+   "imageUrl": null,
+   "source": "manual"
   }
  ],
  "rejected": []

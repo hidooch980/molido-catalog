@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>بانک مرکزی کالای مولیدو</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="font-family:sans-serif;max-width:720px;margin:2rem auto;line-height:1.9">
+<h1>بانک مرکزی کالای مولیدو</h1>
+<p>کاتالوگ عمومی مشخصات کالا (بارکد، نام، برند، دسته، کشور). بدون قیمت و بدون دادهٔ فروشگاه.</p>
+<p><a href="index.json">index.json</a> · <a href="candidates.json">candidates.json</a> · <a href="https://github.com/hidooch980/molido-catalog">مخزن</a></p>
+<p id="s"></p>
+<script>fetch('index.json').then(r=>r.json()).then(d=>{document.getElementById('s').textContent='نسخه '+d.version+' — '+d.productCount+' کالا ('+d.iranianProductCount+' کالای ایرانی)'+(d.generatedAt?'':'')})</script>
+</body></html>
